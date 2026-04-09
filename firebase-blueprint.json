@@ -1,0 +1,129 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "A user of the application (admin, judge, or pending).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "judge", "pending"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "Event": {
+      "title": "Event",
+      "description": "A hackathon or competition event.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "teamCustomFields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "label": { "type": "string" },
+              "required": { "type": "boolean" }
+            },
+            "required": ["id", "label"]
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "createdBy", "createdAt"]
+    },
+    "Team": {
+      "title": "Team",
+      "description": "A participating team in an event.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "eventId": { "type": "string" },
+        "name": { "type": "string" },
+        "leaderName": { "type": "string" },
+        "idea": { "type": "string" },
+        "customFields": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "status": { "type": "string", "enum": ["pending", "approved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "eventId", "name", "createdAt"]
+    },
+    "Round": {
+      "title": "Round",
+      "description": "A scoring round in an event.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "eventId": { "type": "string" },
+        "name": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "eventId", "name", "createdAt"]
+    },
+    "Parameter": {
+      "title": "Parameter",
+      "description": "A scoring parameter for an event.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "eventId": { "type": "string" },
+        "name": { "type": "string" },
+        "maxScore": { "type": "number" },
+        "section": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "eventId", "name", "maxScore", "createdAt"]
+    },
+    "Score": {
+      "title": "Score",
+      "description": "A judge's score for a team in a specific round.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "eventId": { "type": "string" },
+        "teamId": { "type": "string" },
+        "judgeId": { "type": "string" },
+        "roundId": { "type": "string" },
+        "scores": { "type": "object", "additionalProperties": { "type": "number" } },
+        "totalScore": { "type": "number" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "eventId", "teamId", "judgeId", "roundId", "scores", "totalScore", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Stores user profiles and roles."
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/Event" },
+      "description": "Stores event metadata."
+    },
+    "/events/{eventId}/teams/{teamId}": {
+      "schema": { "$ref": "#/entities/Team" },
+      "description": "Stores teams for a specific event."
+    },
+    "/events/{eventId}/rounds/{roundId}": {
+      "schema": { "$ref": "#/entities/Round" },
+      "description": "Stores rounds for a specific event."
+    },
+    "/events/{eventId}/parameters/{parameterId}": {
+      "schema": { "$ref": "#/entities/Parameter" },
+      "description": "Stores scoring parameters for a specific event."
+    },
+    "/events/{eventId}/scores/{scoreId}": {
+      "schema": { "$ref": "#/entities/Score" },
+      "description": "Stores scores submitted by judges for a specific event."
+    }
+  }
+}

@@ -1,0 +1,144 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId}
+    // Fields:
+    //   - uid: string
+    //   - email: string
+    //   - displayName: string
+    //   - photoURL: string
+    //   - role: string ('admin', 'judge', 'pending')
+    //   - createdAt: string
+    //
+    // Collection: events
+    // Document ID: {eventId}
+    // Fields:
+    //   - id: string
+    //   - name: string
+    //   - createdBy: string
+    //   - createdAt: string
+    //
+    // Subcollections under events/{eventId}:
+    //   - teams: { id, eventId, name, leaderName, idea, createdAt }
+    //   - rounds: { id, eventId, name, createdAt }
+    //   - parameters: { id, eventId, name, maxScore, section, createdAt }
+    //   - scores: { id, eventId, teamId, judgeId, roundId, scores, totalScore, timestamp }
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isGlobalAdmin() {
+      return isAuthenticated() && (
+        request.auth.token.email == "harshparma007@gmail.com" ||
+        request.auth.token.email == "op0816@gmail.com" ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.globalRole == 'admin')
+      );
+    }
+
+    function isEventAdmin(eventId) {
+      return isGlobalAdmin() || (
+        exists(/databases/$(database)/documents/events/$(eventId)/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/events/$(eventId)/users/$(request.auth.uid)).data.role == 'admin'
+      );
+    }
+    
+    function isEventJudge(eventId) {
+      return isEventAdmin(eventId) || (
+        exists(/databases/$(database)/documents/events/$(eventId)/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/events/$(eventId)/users/$(request.auth.uid)).data.role == 'judge'
+      );
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // System Stats & Settings
+    match /system/stats {
+      allow read: if true;
+      allow create: if isAuthenticated();
+      allow update: if isGlobalAdmin() || (isAuthenticated() && 
+                    request.resource.data.diff(resource.data).affectedKeys().hasOnly(['totalUsers']) &&
+                    (request.resource.data.totalUsers == resource.data.totalUsers + 1 || request.resource.data.totalUsers == resource.data.totalUsers));
+    }
+    
+    match /system/settings {
+      allow read: if true;
+      allow write: if isGlobalAdmin();
+    }
+
+    // Collection Group Queries
+    match /{path=**}/teams/{teamId} {
+      allow read: if true;
+    }
+
+    // Users Collection
+    match /users/{userId} {
+      // Anyone can create their own profile, but cannot set themselves as admin unless they are the hardcoded admin
+      allow create: if isOwner(userId) && (
+        request.resource.data.globalRole == 'user' || 
+        (request.resource.data.globalRole == 'admin' && (request.auth.token.email == "harshparma007@gmail.com" || request.auth.token.email == "op0816@gmail.com"))
+      );
+      // Users can read their own profile, global admins can read all
+      allow read: if isOwner(userId) || isGlobalAdmin();
+      // Only global admins can update root profiles, or the hardcoded admin can update their own profile to become admin
+      allow update: if isGlobalAdmin() || (isOwner(userId) && (request.auth.token.email == "harshparma007@gmail.com" || request.auth.token.email == "op0816@gmail.com") && request.resource.data.globalRole == 'admin');
+    }
+    
+    // Events Collection
+    match /events/{eventId} {
+      // Global admins can create/delete events
+      allow create, delete: if isGlobalAdmin();
+      // Event admins can update event details
+      allow update: if isEventAdmin(eventId);
+      // Anyone can read events for public leaderboard
+      allow read: if true;
+      
+      // Event-specific user roles
+      match /users/{userId} {
+        allow read: if isEventAdmin(eventId) || isOwner(userId);
+        allow create: if isEventAdmin(eventId) || (isOwner(userId) && request.resource.data.role == 'pending');
+        allow update: if isEventAdmin(eventId) || (isOwner(userId) && request.resource.data.role == resource.data.role);
+        allow delete: if isEventAdmin(eventId);
+      }
+
+      // Subcollections within an event
+      match /teams/{teamId} {
+        allow create: if isEventAdmin(eventId) || (request.resource.data.status == 'pending');
+        allow update, delete: if isEventAdmin(eventId);
+        allow read: if true;
+      }
+      
+      match /rounds/{roundId} {
+        allow create, update, delete: if isEventAdmin(eventId);
+        allow read: if true;
+      }
+      
+      match /parameters/{parameterId} {
+        allow create, update, delete: if isEventAdmin(eventId);
+        allow read: if true;
+      }
+      
+      match /scores/{scoreId} {
+        // Judges can create their own scores
+        allow create: if isEventJudge(eventId) && request.resource.data.judgeId == request.auth.uid;
+        // Anyone can read scores for public leaderboard
+        allow read: if true;
+        // Judges can update their own scores, Admins can update/delete any score
+        allow update: if isEventAdmin(eventId) || (isEventJudge(eventId) && resource.data.judgeId == request.auth.uid && request.resource.data.judgeId == request.auth.uid);
+        allow delete: if isEventAdmin(eventId);
+      }
+    }
+  }
+}
