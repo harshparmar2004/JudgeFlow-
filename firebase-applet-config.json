@@ -1,10 +1,10 @@
 {
-  "projectId": "gen-lang-client-0284689368",
-  "appId": "1:239658582496:web:17840a33c989b965c1eb85",
-  "apiKey": "AIzaSyDDgCh2zZcvg9cIOjvYbQHavJ7uhlVvAH0",
-  "authDomain": "gen-lang-client-0284689368.firebaseapp.com",
+  "projectId": "judgeflow-db2b6",
+  "appId": "1:1054371814482:web:8165cc8c0126950feed38b",
+  "apiKey": "AIzaSyATVknEtKh2M0YRdB6Z2A-wkIACviku3Ew",
+  "authDomain": "judgeflow-db2b6.firebaseapp.com",
   "firestoreDatabaseId": "ai-studio-00c9a05a-8263-454b-ad09-939987784273",
-  "storageBucket": "gen-lang-client-0284689368.firebasestorage.app",
-  "messagingSenderId": "239658582496",
+  "storageBucket": "judgeflow-db2b6.firebasestorage.app",
+  "messagingSenderId": "1054371814482",
   "measurementId": ""
 }
